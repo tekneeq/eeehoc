@@ -1933,6 +1933,54 @@ body.chiclet-dragging {
   padding: 0 0.05rem;
 }
 
+.score-block {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--line);
+}
+
+.gp-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.6rem;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.gp-line .gp-side {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gp-line .gp-side.home {
+  text-align: right;
+}
+
+.gp-line small {
+  margin-left: 0.28rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.gp-line i {
+  margin: 0 0.22rem;
+  color: var(--muted);
+  font-style: normal;
+  font-weight: 500;
+}
+
+.pth .gp-line {
+  padding: 0.05rem 0.4rem 0.15rem calc(0.4rem + 3px);
+}
+
 .linescore {
   display: grid;
   gap: 0.1rem 0.25rem;
@@ -1941,6 +1989,11 @@ body.chiclet-dragging {
   text-align: center;
   padding-top: 0.35rem;
   border-top: 1px solid var(--line);
+}
+
+.score-block .linescore {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .linescore .lsn {
