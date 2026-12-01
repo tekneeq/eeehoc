@@ -399,6 +399,31 @@
     return tags.length ? `${name} ${tags.join(" ")}` : name;
   }
 
+  // The goalie in the net (most ice time once the box score exists, otherwise the probable)
+  // and where he sits on the club's chart: D1 has the most starts.
+  function goalieOverPeriod(game) {
+    const cell = (side) => {
+      const team = game[side];
+      const played = (team?.goalies || []).filter((g) => g && g.name);
+      const rows = played.length
+        ? played.map((g) => ({ name: g.name, depth: g.depth || (played.length === 1 ? team.goalie_depth : 0) }))
+        : team?.goalie
+          ? [{ name: team.goalie, depth: team.goalie_depth }]
+          : [];
+      if (!rows.length) return `<span class="gp-side ${side}"></span>`;
+      const html = rows
+        .map((row) => `<b>${esc(row.name)}</b>${row.depth ? `<small>D${esc(row.depth)}</small>` : ""}`)
+        .join(`<i>·</i>`);
+      let tip = goalieTip(team, played[0] || null);
+      if (played.length > 1) {
+        tip += ` · also ${played.slice(1).map((g) => `${g.name}${g.depth ? ` D${g.depth}` : ""}`).join(", ")}`;
+      }
+      return `<span class="gp-side ${side}" style="color:${teamColor(team)}" title="${esc(tip)}">${html}</span>`;
+    };
+    if (![game.away, game.home].some((team) => (team?.goalies || []).some((g) => g && g.name) || team?.goalie)) return "";
+    return `<div class="gp-line" aria-label="Goalies and their depth chart number, away then home">${cell("away")}${cell("home")}</div>`;
+  }
+
   function rinkGoalie(team, x) {
     const name = netminder(team);
     if (!name) return "";
@@ -595,10 +620,13 @@
     const heads = Array.from({ length: n }, (_, i) => periodHead(i, game.playoffs));
     const cells = (arr) => heads.map((_, i) => `<span>${arr[i] ?? "–"}</span>`).join("");
     return `
-      <div class="linescore" style="grid-template-columns: 2.6rem repeat(${n}, minmax(0, 1fr)) 1.6rem">
-        <span class="lsn"></span>${heads.map((x) => `<span class="lsh">${x}</span>`).join("")}<span class="lsh">T</span>
-        <span class="lsn">${esc(game.away.abbr)}</span>${cells(a)}<span class="lst">${game.away.score}</span>
-        <span class="lsn">${esc(game.home.abbr)}</span>${cells(h)}<span class="lst">${game.home.score}</span>
+      <div class="score-block">
+        ${goalieOverPeriod(game)}
+        <div class="linescore" style="grid-template-columns: 2.6rem repeat(${n}, minmax(0, 1fr)) 1.6rem">
+          <span class="lsn"></span>${heads.map((x) => `<span class="lsh">${x}</span>`).join("")}<span class="lsh">T</span>
+          <span class="lsn">${esc(game.away.abbr)}</span>${cells(a)}<span class="lst">${game.away.score}</span>
+          <span class="lsn">${esc(game.home.abbr)}</span>${cells(h)}<span class="lst">${game.home.score}</span>
+        </div>
       </div>`;
   }
 
@@ -1677,6 +1705,7 @@
           <span class="spg-label">Paths <em>from ${esc(stateWord)}</em></span>
           <span class="spg-key" title="${esc(`Every regular-season and playoff final in ${(data.seasons || []).join(", ")}, read from ESPN's goals by period. Scores read ${order}, the order the teams are listed here. Each box is one lens: how often that side won, how often the game went past regulation, then how many goals the ${period} had (both teams together) with its share of games, and the average. The outlined chip is where this game's ${period} stands.`)}">${esc(key)}</span>
         </div>
+        ${game.state === "pre" ? goalieOverPeriod(game) : ""}
         <div class="pth-head">
           <span class="pth-h" title="${esc(`Every score reads ${order}, the order the teams are listed here`)}"><span>scores</span> <i class="pth-order">${esc(order)}</i></span>
           <span class="pth-h"><span>${esc(nextWord)}</span> ${liveNote}</span>
