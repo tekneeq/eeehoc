@@ -456,10 +456,12 @@ def _read(index: GradeIndex, live: SideGame, games: list[SideGame], part: Part, 
         return {"actual": round(actual), "usual": round(usual), "pct": _normal_cdf((actual - usual) / sd), "games": n}
     actual = now.count(part.source, FULL_GAME)
     if part.kind == "rate":
+        # The count is always reported. It only joins the grade once the power play
+        # has run long enough for a rate to mean something; until then ``pct`` is None.
         seconds = live.pp_seconds(FULL_GAME)
         rate = _usual_rate(index, games, part)
         if seconds < MIN_PP_SECONDS or rate is None:
-            return None
+            return {"actual": int(actual), "usual": None, "pct": None, "games": len(games)}
         usual, n = rate * seconds, len(games)
         pct = count_percentile(actual, usual, part.dispersion)
         return {"actual": int(actual), "usual": round(usual, 1), "pct": pct, "games": n}
@@ -507,19 +509,21 @@ def grade_side(index: GradeIndex, live: SideGame, games: list[SideGame], *, at: 
         if read is None:
             continue
         pct = read.pop("pct")
-        reads.append((pct, part.weight))
+        scored = pct is not None
+        if scored:
+            reads.append((pct, part.weight))
         parts.append(
             {
                 "key": part.key,
                 "label": part.label,
                 "group": part.group,
                 "lower": part.against,
-                "score": max(1, min(99, round(100 * pct))),
+                "score": max(1, min(99, round(100 * pct))) if scored else None,
                 "weight": part.weight,
                 **read,
             }
         )
-    if not parts:
+    if not reads:
         return None
     score = max(1, min(99, round(blend(reads))))
     return {

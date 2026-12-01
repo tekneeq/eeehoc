@@ -1020,6 +1020,17 @@
   function gradeReadCell(team, side, key, when) {
     const part = (side?.team?.parts || []).find((p) => p.key === key);
     if (!part) return `<span class="grd-read none" title="${esc(`${team.abbr}: not enough to read yet`)}"><span class="v">–</span></span>`;
+    // Power-play shots and goals are shown from the first second. The 0–100 waits
+    // until the power play has run long enough to compare with the club's rate.
+    if (part.score == null && (key === "pp_sog" || key === "pp_goals")) {
+      const secs = side.team.pp_seconds || 0;
+      const noun = GRADE_READS[key]?.noun || part.label;
+      const note = secs ? `${mmss(secs)} PP` : "no PP";
+      const title = secs
+        ? `${team.abbr}: ${part.actual} ${noun} in ${mmss(secs)} of power-play time. The 0–100 starts after ${mmss(30)}.`
+        : `${team.abbr}: ${part.actual} ${noun}. No power play yet.`;
+      return `<span class="grd-read none" title="${esc(title)}"><span class="v">${esc(String(part.actual))}<small>${esc(note)}</small></span><span class="s">–</span></span>`;
+    }
     const noun = GRADE_READS[key]?.noun || part.label;
     const isShare = key === "faceoffs";
     const isRate = key === "pp_sog" || key === "pp_goals";

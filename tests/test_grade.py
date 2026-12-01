@@ -284,7 +284,13 @@ def test_power_play_reads_wait_for_power_play_time_and_use_the_clubs_rate():
     past = index.history(HOME, event_id="now", start="2026-11-01T23:00Z")
 
     none = grade_side(index, _side(), past, at=1200)
-    assert {p["key"] for p in none["parts"]}.isdisjoint({"pp_sog", "pp_goals"}) and none["pp_seconds"] == 0
+    # No power play yet: the shots and goals still show as zero, and they do not move the grade.
+    assert none["pp_seconds"] == 0
+    assert _part(none, "pp_sog") == {**_part(none, "pp_sog"), "actual": 0, "usual": None, "score": None}
+    assert _part(none, "pp_goals")["actual"] == 0 and _part(none, "pp_goals")["score"] is None
+    short = grade_side(index, _side(pp_spans=[(100, 120)], pp_sog=[105, 110, 115]), past, at=1200)
+    assert short["pp_seconds"] == 20 and short["score"] == none["score"]
+    assert _part(short, "pp_sog")["actual"] == 3 and _part(short, "pp_sog")["score"] is None
 
     live = _side(pp_spans=[(300, 420), (800, 920)], pp_starts=[300, 800], pp_sog=[310, 330, 350, 810, 830, 850, 870, 900])
     graded = grade_side(index, live, past, at=1200)
